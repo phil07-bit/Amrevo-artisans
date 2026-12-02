@@ -47,3 +47,7 @@ rules as the API (it reuses `@amrevo/domain`), demo data kept in the browser, si
 always `123456`, and a pretend artisan who accepts, drives over, quotes and completes on a timer.
 `netlify.toml` builds this for Netlify; with the repository linked there, every pull request
 gets its own preview link. Demo mode never ships in a store build.
+
+- Production (the `main` branch): https://amrevo-artisans.netlify.app
+- A branch: `https://<branch-name-with-dashes>--amrevo-artisans.netlify.app`, e.g.
+  https://claude-project-thread-5nbghc--amrevo-artisans.netlify.app
