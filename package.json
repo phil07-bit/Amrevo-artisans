@@ -1,0 +1,20 @@
+{
+  "name": "amrevo-artisans",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "typecheck": "tsc -p packages/domain && tsc -p apps/api",
+    "test": "npm run test -w @amrevo/domain && npm run test -w @amrevo/api",
+    "dev": "npm run dev -w @amrevo/api",
+    "migrate": "npm run migrate -w @amrevo/api",
+    "build": "npm run build -w @amrevo/api"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "vitest": "2.1.8",
+    "tsx": "4.19.2",
+    "@types/node": "22.10.2"
+  }
+}
