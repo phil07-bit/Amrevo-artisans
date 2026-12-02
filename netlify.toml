@@ -1,0 +1,16 @@
+# Web preview of the client app in demo mode: the API and a pretend artisan run inside the
+# page, so testers need nothing installed. Every pull request gets its own deploy preview
+# once this repository is linked to the Netlify project.
+[build]
+  command = "npm run build:web -w @amrevo/client"
+  publish = "apps/client/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  EXPO_PUBLIC_DEMO = "1"
+
+# Single-page app: let the client router handle deep links like /job/123.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -11,7 +11,7 @@ Estimates assume one full-time engineer. They are planning figures, not commitme
 | M2 | Real payments, SMS and background worker | 3–4 | Next |
 | M3 | Realtime location and tracking | 5 | |
 | M4 | Artisan app (React Native / Expo) | 6–8 | |
-| M5 | Client app (React Native / Expo) | 8–10 | |
+| M5 | Client app (React Native / Expo) | 8–10 | **Started early**: tappable flow, maps layer |
 | M6 | Ops console (Next.js) | 10–11 | |
 | M7 | Pilot hardening and closed beta | 12–14 | |
 
@@ -69,6 +69,15 @@ using it for jobs the ops team books by hand while the client app is built.
   Post GPS address, landmark), matching, artisan on the way with start code, approve quote,
   pay and rate, job history, favourite artisans.
 - Exit: five non-technical testers book a job without help.
+- Done so far (`apps/client`): phone sign-in, home map with pin drop and place search, tier
+  picker, confirm (landmark, Ghana Post GPS, now or a slot, payment method), matching, artisan
+  card with start code, quote approve/decline, confirm and pay, blind rating, job history.
+  API additions: `/geo/*` place search proxy behind `GeoProvider` (Google or offline list),
+  `GET /jobs`, artisan card and quote items on `GET /jobs/:id`, CORS for the web preview, and
+  `npm run sim:artisan` to click through a whole job without the artisan app.
+- Still to do: photos on the booking, real payment prompt (M2), live tracking over WebSocket
+  (M3, polling for now), favourite artisans, in-app call/chat with masked numbers, choosing
+  from the top 3 artisans for scheduled jobs, offline action queue.
 
 ## M6 · Ops console
 
@@ -92,7 +101,7 @@ using it for jobs the ops team books by hand while the client app is built.
 
 - Merchant accounts with the chosen payment provider (business registration documents needed).
 - SMS provider account and sender ID.
-- Google Maps Platform project with billing and API key restrictions.
+- Google Maps Platform project with billing and API key restrictions: see [MAPS_SETUP.md](MAPS_SETUP.md).
 - Google Play developer account.
 - Hosting: managed Postgres with PostGIS (e.g. Supabase, Neon, RDS) and a container host.
 

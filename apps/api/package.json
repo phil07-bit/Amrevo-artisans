@@ -7,11 +7,13 @@
     "dev": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "migrate": "tsx src/migrate.ts",
-    "build": "esbuild src/server.ts src/migrate.ts --bundle --platform=node --format=esm --target=node20 --external:fastify --external:pg --external:@fastify/jwt --outdir=dist",
-    "test": "vitest run"
+    "build": "esbuild src/server.ts src/migrate.ts --bundle --platform=node --format=esm --target=node20 --external:fastify --external:pg --external:@fastify/jwt --external:@fastify/cors --outdir=dist",
+    "test": "vitest run",
+    "sim:artisan": "tsx src/dev/simulate-artisan.ts"
   },
   "dependencies": {
     "@amrevo/domain": "0.1.0",
+    "@fastify/cors": "10.1.0",
     "@fastify/jwt": "9.0.2",
     "fastify": "5.1.0",
     "pg": "8.13.1"
