@@ -19,3 +19,9 @@ export const GOOGLE_MAPS_CONFIGURED = {
 
 /** Used when location permission is refused or unavailable: East Legon, the pilot area. */
 export const DEFAULT_CENTER = { lat: 5.6370, lng: -0.1600 };
+
+/**
+ * Demo mode: the API and a pretend artisan run inside the app (src/demo), so a hosted web
+ * preview works with no server. Set EXPO_PUBLIC_DEMO=1 at build time.
+ */
+export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';

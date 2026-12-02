@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, ErrorText, Field, t } from '../components/ui';
 import { Api, ApiError, setToken } from '../lib/api';
 import { useSession } from '../lib/session';
+import { DEMO } from '../lib/config';
 import { c } from '../lib/theme';
 
 /** Phone + SMS code sign-in. A first-time user is asked for a name the artisan will see. */
@@ -64,6 +65,7 @@ export default function SignIn() {
           <Button title="Done" onPress={saveName} busy={busy} disabled={name.trim().length < 2} testID="save-name" />
         </>}
         <ErrorText text={error} />
+        {DEMO && <Text style={s.demo}>Demo preview: use any Ghana number (e.g. 024 123 4567) and the code 123456. No SMS is sent and no money moves; a pretend artisan takes your job.</Text>}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -71,5 +73,6 @@ export default function SignIn() {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, padding: 24, gap: 16, justifyContent: 'center', maxWidth: 480, width: '100%', alignSelf: 'center' },
+  demo: { fontSize: 13, color: c.blue, backgroundColor: c.blueSoft, padding: 10, borderRadius: 8 },
   brand: { fontSize: 30, fontWeight: '800', color: c.ink },
 });

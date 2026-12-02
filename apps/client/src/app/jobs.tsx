@@ -4,6 +4,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { Button, ErrorText, Row, t } from '../components/ui';
 import { Api, ApiError, type JobSummary } from '../lib/api';
 import { tierLabel } from '../lib/format';
+import { DEMO } from '../lib/config';
+import { resetDemo } from '../demo/server';
 import { useSession } from '../lib/session';
 import { c } from '../lib/theme';
 
@@ -29,7 +31,10 @@ export default function Jobs() {
             <Text style={t.sub} numberOfLines={1}>{item.state.replace(/_/g, ' ')}{item.artisanName ? ` · ${item.artisanName}` : ''} · {item.addressText}</Text>
           </Pressable>
         )}
-        ListFooterComponent={<View style={{ marginTop: 24 }}><Button title="Sign out" kind="ghost" onPress={() => void signOut()} /></View>}
+        ListFooterComponent={<View style={{ marginTop: 24, gap: 8 }}>
+          <Button title="Sign out" kind="ghost" onPress={() => void signOut()} />
+          {DEMO && <Button title="Reset demo data" kind="danger" onPress={() => { resetDemo(); void signOut(); }} />}
+        </View>}
       />
     </View>
   );

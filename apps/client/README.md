@@ -39,3 +39,11 @@ billing: [docs/MAPS_SETUP.md](../../docs/MAPS_SETUP.md).
 - The job screen polls every 4–15 s depending on state, and stops while the app is in the background.
 - Requests time out after 15 s with a plain "check your data" message instead of hanging.
 - No images or web fonts; the Android JS bundle is about 2.7 MB.
+
+## Web preview for testers (no installs)
+
+`EXPO_PUBLIC_DEMO=1` builds the app with an in-browser backend (`src/demo/`): same routes and
+rules as the API (it reuses `@amrevo/domain`), demo data kept in the browser, sign-in code
+always `123456`, and a pretend artisan who accepts, drives over, quotes and completes on a timer.
+`netlify.toml` builds this for Netlify; with the repository linked there, every pull request
+gets its own preview link. Demo mode never ships in a store build.

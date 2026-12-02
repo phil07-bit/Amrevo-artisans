@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, ErrorText, Row, Sheet, t } from '../components/ui';
 import { Api, ApiError, type JobSummary } from '../lib/api';
 import { useBooking } from '../lib/booking';
+import { DEMO } from '../lib/config';
 import { useDevicePosition } from '../lib/hooks';
 import { c, radius } from '../lib/theme';
 import { AppMap } from '../maps/AppMap';
@@ -59,6 +60,7 @@ export default function Home() {
             </Text>
           </View>
         </Pressable>
+        {DEMO && !active && <Text style={s.demo}>Demo preview · a pretend artisan will take your job</Text>}
         {active && (
           <Pressable style={s.active} onPress={() => router.push(`/job/${active.id}`)} testID="active-job">
             <Text style={s.activeText}>{active.category} · {active.state.replace(/_/g, ' ')} · View job ›</Text>
@@ -96,6 +98,7 @@ const s = StyleSheet.create({
   active: { backgroundColor: c.ink, borderRadius: radius.md, padding: 12 },
   activeText: { color: c.surface, fontWeight: '700' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: 28 },
+  demo: { alignSelf: 'flex-start', fontSize: 12, fontWeight: '600', color: c.blue, backgroundColor: c.blueSoft, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
   link: { color: c.blue, fontWeight: '600' },
   chip: { borderWidth: 1, borderColor: c.line, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: c.surface },
   chipOn: { backgroundColor: c.ink, borderColor: c.ink },

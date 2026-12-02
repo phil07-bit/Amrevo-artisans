@@ -1,5 +1,6 @@
 import type { JobState, QuoteItem, Tier } from '@amrevo/domain';
-import { API_URL } from './config';
+import { demoCall } from '../demo/server';
+import { API_URL, DEMO } from './config';
 
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) { super(message); }
@@ -17,6 +18,15 @@ export const setOnUnauthorized = (fn: () => void) => { onUnauthorized = fn; };
  * message is safe to show the user.
  */
 export async function api<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown, timeoutMs = 15000): Promise<T> {
+  if (DEMO) {
+    const r = await demoCall(method, path, body, token);
+    if (r.status >= 400) {
+      if (r.status === 401 && token) onUnauthorized?.();
+      const e = r.json as { error: string; message: string };
+      throw new ApiError(r.status, e.error, e.message);
+    }
+    return r.json as T;
+  }
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   let res: Response;
