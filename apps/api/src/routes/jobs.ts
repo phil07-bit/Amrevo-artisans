@@ -2,7 +2,7 @@ import type { JobEvent, QuoteItem } from '@amrevo/domain';
 import type { FastifyInstance } from 'fastify';
 import { requireUser } from '../lib/auth';
 import { badRequest, forbidden, notFound } from '../lib/errors';
-import { approveQuote, createJob, type CreateJobInput, getJobFor, getRatings, rateJob, sendQuote, userEvent } from '../services/jobs';
+import { approveQuote, createJob, type CreateJobInput, getJobFor, getRatings, listClientJobs, rateJob, sendQuote, userEvent } from '../services/jobs';
 import { startMatching } from '../services/matching';
 
 const uuidParam = { type: 'object', required: ['id'], properties: { id: { type: 'string', format: 'uuid' } } } as const;
@@ -19,6 +19,8 @@ export async function jobRoutes(app: FastifyInstance) {
       scheduledFor: { type: 'string', format: 'date-time' }, paymentMethod: { enum: ['momo', 'card', 'cash'] },
     } } },
   }, async (req, reply) => reply.code(201).send(await createJob(db, req.user.sub, req.body)));
+
+  app.get('/jobs', async (req) => listClientJobs(db, req.user.sub));
 
   app.get<{ Params: { id: string } }>('/jobs/:id', { schema: { params: uuidParam } }, async (req) => getJobFor(db, req.params.id, req.user));
 
