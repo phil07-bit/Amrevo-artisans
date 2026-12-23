@@ -10,11 +10,15 @@ Cloud billing account is ready. Nothing in the code needs to change, only enviro
 Phone (Expo app)                               API (apps/api)                     Vendor
 ────────────────                               ──────────────                     ──────
 AppMap  ── react-native-maps ── Maps SDK for Android / iOS (map tiles only, key in the app)
+AppMap (web) ── Maps JavaScript API (browser key, website-restricted)
 search box ──► GET /geo/autocomplete  ──► GeoProvider ──► Places API (New) autocomplete
 pick result ─► GET /geo/places/:id    ──► (cached)   ──► Places API (New) place details
 drag pin ────► GET /geo/reverse       ──►            ──► Geocoding API
 ```
 
+- **Web preview (Netlify, demo mode)** has no server, so with a browser key it draws the map and
+  runs search and pin lookups with the Maps JavaScript API in the page. If the key is missing or
+  rejected it falls back to the schematic map and the offline Accra place list.
 - **The paid lookups (search, details, reverse geocoding) run on the server.** The server key
   never ships inside the app, results are cached in memory (`CachedGeoProvider`), and every
   call needs a signed-in user, so a leaked app cannot run up the bill.
@@ -32,7 +36,8 @@ attach the billing account, then enable:
 
 | API | Used by | Needed |
 |---|---|---|
-| **Maps SDK for Android** | Client app map | Yes |
+| **Maps JavaScript API** | Web preview: the map, and (with the two below) search in the browser | Yes, for the Netlify preview |
+| **Maps SDK for Android** | Client app map | Yes, for the Android app |
 | **Places API (New)** | Server: search-as-you-type and place details | Yes |
 | **Geocoding API** | Server: address for a dropped pin | Yes |
 | Maps SDK for iOS | Client app map on iPhone | Only if you want Google rather than Apple Maps on iOS |
@@ -40,7 +45,7 @@ attach the billing account, then enable:
 
 Enable **Places API (New)**, not the legacy "Places API"; the code calls `places.googleapis.com/v1`.
 
-## 2. Create three restricted keys
+## 2. Create restricted keys (one per place it is used)
 
 APIs & Services → Credentials → Create credentials → API key, then edit each:
 
@@ -48,6 +53,7 @@ APIs & Services → Credentials → Create credentials → API key, then edit ea
 |---|---|---|---|
 | Android | Android apps: package `com.amrevo.client` + SHA-1 of the signing certificate(s) | Maps SDK for Android | `GOOGLE_MAPS_ANDROID_KEY` (EAS secret) |
 | iOS (optional) | iOS apps: bundle id `com.amrevo.client` | Maps SDK for iOS | `GOOGLE_MAPS_IOS_KEY` (EAS secret) |
+| Web (Netlify preview) | Websites: `https://amrevo-artisans.netlify.app/*` and `https://*--amrevo-artisans.netlify.app/*` (previews and branches). If the console refuses that wildcard, list each preview host, e.g. `https://deploy-preview-2--amrevo-artisans.netlify.app/*` | Maps JavaScript API, Places API (New), Geocoding API | `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` (Netlify environment variable) |
 | Server | IP addresses: your API server's outbound IP | Places API (New), Geocoding API | `GOOGLE_MAPS_SERVER_KEY` (API `.env`) |
 
 SHA-1 fingerprints: run `eas credentials` (Android → keystore) for the upload key, and copy
@@ -64,6 +70,15 @@ is blank in the Play Store build.
   use the page rather than older blog posts.
 
 ## 4. Turn it on
+
+Web preview (Netlify → project `amrevo-artisans` → Project configuration → Environment
+variables → Add a variable):
+```
+EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY=...   # scope: Builds; all deploy contexts
+```
+Then Deploys → Trigger deploy (or push any commit). The key is baked into the page at build
+time and is readable by anyone who opens it, which is normal for browser keys: the website
+restriction is what protects it.
 
 API (`.env`):
 ```

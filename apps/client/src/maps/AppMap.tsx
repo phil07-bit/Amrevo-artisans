@@ -1,4 +1,9 @@
-// Web (and the default for any platform without its own file): the schematic map.
-// To use Google Maps on web later, load the Maps JavaScript API here behind the same props.
-export { SchematicMap as AppMap } from './SchematicMap';
+// Web build. Google Maps when EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY is set at build time,
+// otherwise the schematic map (no network, no key).
+import { GoogleWebMap } from './GoogleWebMap';
+import { googleWebEnabled } from './googleWeb';
+import { SchematicMap } from './SchematicMap';
+import type { AppMapProps } from './types';
+
 export type { AppMapProps, MapPin } from './types';
+export const AppMap = (props: AppMapProps) => (googleWebEnabled ? <GoogleWebMap {...props} /> : <SchematicMap {...props} />);

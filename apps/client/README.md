@@ -28,7 +28,8 @@ cd apps/client && npx expo start                 # scan the QR code with Expo Go
 | Android with `GOOGLE_MAPS_ANDROID_KEY`, or Expo Go | Google Maps SDK |
 | Android build without a key | Schematic map (no network) |
 | iOS | Apple Maps, or Google with `GOOGLE_MAPS_IOS_KEY` |
-| Web (dev only) | Schematic map |
+| Web with `EXPO_PUBLIC_GOOGLE_MAPS_WEB_KEY` | Google Maps JavaScript API (demo search uses Google Places too) |
+| Web without a key | Schematic map |
 
 Place search calls the API's `/geo/*` routes, never Google directly. Setup steps for keys and
 billing: [docs/MAPS_SETUP.md](../../docs/MAPS_SETUP.md).

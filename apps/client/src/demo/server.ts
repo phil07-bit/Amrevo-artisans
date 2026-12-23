@@ -10,6 +10,7 @@ import {
   bayesianAverage, CLIENT_TAGS, DEFAULT_TIER_RULES, haversineM, type JobState, makeStartCode, nextState,
   normaliseGhPhone, type QuoteItem, ratingsRevealed, summariseQuote, type Tier, TIERS,
 } from '@amrevo/domain';
+import { googleAuthFailed, googleAutocomplete, googlePlaceDetails, googleReverse, googleWebEnabled } from '../maps/googleWeb';
 import { DEMO_PLACES } from './places';
 
 const CATEGORIES = [['ac', 'AC servicing'], ['appliances', 'Appliances'], ['carpentry', 'Carpentry'], ['electrical', 'Electrical'], ['plumbing', 'Plumbing']] as const;
@@ -115,8 +116,10 @@ export async function demoCall(method: string, path: string, body: any, token: s
   const db = load();
   const now = Date.now();
   try {
-    const json = route(db, method, path.split('?')[0]!, new URLSearchParams(path.split('?')[1] ?? ''), body ?? {}, token, now);
-    save(db);
+    const json = await route(db, method, path.split('?')[0]!, new URLSearchParams(path.split('?')[1] ?? ''), body ?? {}, token, now);
+    // Geo lookups can take seconds (Google) and change nothing: never write back a db snapshot
+    // read before them, or a booking made meanwhile would be overwritten.
+    if (!path.startsWith('/geo/')) save(db);
     return { status: method === 'POST' && /^\/jobs$|\/ratings$/.test(path) ? 201 : 200, json };
   } catch (e) {
     if (e instanceof Fail) return { status: e.status, json: { error: e.code, message: e.message } };
@@ -125,7 +128,17 @@ export async function demoCall(method: string, path: string, body: any, token: s
   }
 }
 
-function route(db: DB, method: string, p: string, q: URLSearchParams, b: any, token: string | null, now: number): unknown {
+async function route(db: DB, method: string, p: string, q: URLSearchParams, b: any, token: string | null, now: number): Promise<unknown> {
+  // With a browser Google key, the demo's place search uses Google Places for real.
+  // If Google fails (key rejected, slow network), fall back to the offline place list below.
+  if (googleWebEnabled && !googleAuthFailed() && method === 'GET' && p.startsWith('/geo/') && !/^\/geo\/places\/dev(:|%3A)/i.test(p)) {
+    try {
+      return await Promise.race([googleGeo(p, q), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000))]);
+    } catch (e) {
+      if (e instanceof Fail) throw e;
+      console.warn('Google place search failed; using the offline list', e);
+    }
+  }
   const me = () => { const u = token ? db.users[token] : undefined; if (!u) throw new Fail(401, 'unauthorized', 'Sign in again'); return u; };
   const job = (id: string) => { const j = db.jobs.find((x) => x.id === id && x.clientId === me().id); if (!j) throw new Fail(404, 'not_found', 'Job not found'); advance(j, now); return j; };
 
@@ -219,6 +232,20 @@ function route(db: DB, method: string, p: string, q: URLSearchParams, b: any, to
   if (rest === '/ratings' && method === 'GET') {
     const revealed = ratingsRevealed({ clientRated: j.ratings.some((r) => r.direction === 'client_to_artisan'), artisanRated: j.ratings.some((r) => r.direction === 'artisan_to_client'), completedAt: new Date(j.completedAt ?? now), now: new Date(now) });
     return j.ratings.filter((r) => revealed || r.direction === 'client_to_artisan');
+  }
+  throw new Fail(404, 'not_found', 'Not found');
+}
+
+async function googleGeo(p: string, q: URLSearchParams): Promise<unknown> {
+  const near = q.get('lat') ? { lat: Number(q.get('lat')), lng: Number(q.get('lng')) } : undefined;
+  const session = q.get('session') ?? undefined;
+  if (p === '/geo/autocomplete') return { provider: 'google', suggestions: await googleAutocomplete(q.get('q') ?? '', near, session) };
+  if (p === '/geo/reverse') return { address: await googleReverse({ lat: Number(q.get('lat')), lng: Number(q.get('lng')) }) };
+  const m = /^\/geo\/places\/(.+)$/.exec(p);
+  if (m) {
+    const r = await googlePlaceDetails(decodeURIComponent(m[1]!), session);
+    if (!r) throw new Fail(404, 'not_found', 'Place not found');
+    return r;
   }
   throw new Fail(404, 'not_found', 'Not found');
 }
