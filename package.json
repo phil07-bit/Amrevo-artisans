@@ -2,10 +2,15 @@
   "name": "amrevo-artisans",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
-  "engines": { "node": ">=20" },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "typecheck": "tsc -p packages/domain && tsc -p apps/api",
+    "typecheck": "tsc -p packages/domain && tsc -p apps/api && npm run typecheck -w @amrevo/client",
     "test": "npm run test -w @amrevo/domain && npm run test -w @amrevo/api",
     "dev": "npm run dev -w @amrevo/api",
     "migrate": "npm run migrate -w @amrevo/api",

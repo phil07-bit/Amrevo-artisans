@@ -1,6 +1,6 @@
 import {
   type Actor, ARTISAN_TAGS, CLIENT_TAGS, IllegalTransition, type JobEvent, type JobState, makeStartCode, nextState,
-  type PaymentMethod, type QuoteItem, settleApprovedJob, settleCalloutOnly, summariseQuote, validateRating, assertLatLng, ratingsRevealed,
+  type PaymentMethod, type QuoteItem, settleApprovedJob, settleCalloutOnly, summariseQuote, validateRating, assertLatLng, ratingsRevealed, bayesianAverage,
 } from '@amrevo/domain';
 import { randomUUID } from 'node:crypto';
 import { type Db, type Tx, withTx } from '../db';
@@ -86,7 +86,15 @@ export async function getJobFor(db: Db, jobId: string, user: AuthUser) {
   }
   if (!role) throw notFound('Job not found');
   const assigned = role !== 'artisan' || job.artisan_id === user.sub;
-  const quote = await db.query('SELECT version, labour, materials, within_band, status FROM quotes WHERE job_id = $1 ORDER BY version DESC LIMIT 1', [jobId]);
+  const quote = await db.query<{ version: number; labour: number; materials: number; within_band: boolean; status: string }>(
+    'SELECT version, labour, materials, within_band, status FROM quotes WHERE job_id = $1 ORDER BY version DESC LIMIT 1', [jobId]);
+  const latest = quote.rows[0];
+  const items = latest
+    ? (await db.query('SELECT kind, description, qty, unit_price AS "unitPrice" FROM quote_items WHERE job_id = $1 AND version = $2 ORDER BY id', [jobId, latest.version])).rows
+    : [];
+  const svc = (await db.query<{ category_id: string; category: string; tier: string; band_min: number; band_max: number | null }>(
+    `SELECT s.category_id, c.name AS category, s.tier, s.band_min, s.band_max FROM services s JOIN categories c ON c.id = s.category_id WHERE s.id = $1`,
+    [job.service_id])).rows[0]!;
   return {
     id: job.id, state: job.state, serviceId: job.service_id, calloutFee: job.callout_fee, description: job.description,
     scheduledFor: job.scheduled_for, paymentMethod: job.payment_method, artisanId: job.artisan_id,
@@ -95,10 +103,45 @@ export async function getJobFor(db: Db, jobId: string, user: AuthUser) {
     ghanaPostGps: assigned ? job.ghana_post_gps : null,
     landmark: assigned ? job.landmark : null,
     startCode: role === 'client' ? job.start_code : undefined,
-    latestQuote: quote.rows[0] ?? null,
+    latestQuote: latest ? { ...latest, items } : null,
+    service: { categoryId: svc.category_id, category: svc.category, tier: svc.tier, bandMin: svc.band_min, bandMax: svc.band_max },
+    artisan: role === 'client' && job.artisan_id ? await artisanCard(db, job.artisan_id, job.state) : null,
+    createdAt: job.created_at,
     viewerRole: role,
   };
 }
+/**
+ * What a client sees about their assigned artisan. No phone number: contact goes through the
+ * app so jobs are not taken off-platform. Position is shared only while the artisan is on the
+ * way (last ping; the realtime stream comes in M3).
+ */
+async function artisanCard(db: Db, artisanId: string, state: JobState) {
+  const { rows } = await db.query<{ name: string | null; level: string; rating_sum: number; rating_count: number; lat: number | null; lng: number | null; jobs_done: number }>(
+    `SELECT u.name, p.level, p.rating_sum, p.rating_count,
+            ST_Y(p.last_location::geometry) AS lat, ST_X(p.last_location::geometry) AS lng,
+            (SELECT count(*) FROM jobs x WHERE x.artisan_id = p.user_id AND x.state IN ('paid','rated'))::int AS jobs_done
+     FROM artisan_profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = $1`, [artisanId]);
+  const a = rows[0];
+  if (!a) return null;
+  const sharing = state === 'assigned' || state === 'en_route';
+  return {
+    id: artisanId, name: a.name ?? 'Your artisan', level: a.level,
+    rating: Math.round(bayesianAverage(a.rating_sum, a.rating_count) * 10) / 10, ratingCount: a.rating_count, jobsDone: a.jobs_done,
+    location: sharing && a.lat !== null && a.lng !== null ? { lat: a.lat, lng: a.lng } : null,
+  };
+}
+
+/** A client's recent jobs, newest first, for the history screen. */
+export async function listClientJobs(db: Db, clientId: string) {
+  const { rows } = await db.query(
+    `SELECT j.id, j.state, j.created_at AS "createdAt", j.address_text AS "addressText", c.name AS category, s.tier,
+            j.callout_fee AS "calloutFee", u.name AS "artisanName"
+     FROM jobs j JOIN services s ON s.id = j.service_id JOIN categories c ON c.id = s.category_id
+     LEFT JOIN users u ON u.id = j.artisan_id
+     WHERE j.client_id = $1 ORDER BY j.created_at DESC LIMIT 30`, [clientId]);
+  return rows;
+}
+
 const round2 = (x: number) => Math.round(x * 100) / 100; // ~1 km blur before acceptance
 
 const CLIENT_EVENTS: JobEvent[] = ['SCHEDULE', 'DECLINE_QUOTE', 'CONFIRM', 'DISPUTE', 'CANCEL'];

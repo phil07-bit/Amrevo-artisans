@@ -79,6 +79,15 @@ describe('a full job, booking to blind ratings', () => {
     expect(j.body.state).toBe('assigned');
   });
 
+  it('client sees the artisan card (no phone) and their live position while assigned', async () => {
+    const j = await h.call('GET', `/jobs/${jobId}`, client.token);
+    expect(j.body.artisan).toMatchObject({ id: kwame.id, ratingCount: 20, location: NEAR });
+    expect(j.body.artisan.phone).toBeUndefined();
+    expect(j.body.service).toMatchObject({ categoryId: 'plumbing', tier: 'standard', bandMin: 15000, bandMax: 45000 });
+    const list = await h.call('GET', '/jobs', client.token);
+    expect(list.body[0]).toMatchObject({ id: jobId, state: 'assigned', category: 'Plumbing' });
+  });
+
   it('arrival needs the client\'s start code', async () => {
     expect((await h.call('POST', `/jobs/${jobId}/events`, kwame.token, { type: 'DEPART' })).body.state).toBe('en_route');
     const wrong = startCode === '0000' ? '1111' : '0000';
@@ -99,6 +108,10 @@ describe('a full job, booking to blind ratings', () => {
       { kind: 'material', description: 'Trap washer set', qty: 1, unitPrice: 1500 },
     ] });
     expect(q2.body).toMatchObject({ version: 2, labour: 22000, materials: 6000, withinBand: true });
+    const j = await h.call('GET', `/jobs/${jobId}`, client.token);
+    expect(j.body.latestQuote.items).toHaveLength(3);
+    expect(j.body.latestQuote.items[1]).toEqual({ kind: 'material', description: '1/2" compression fitting', qty: 1, unitPrice: 4500 });
+    expect(j.body.artisan.location).toBeNull(); // position stops being shared on arrival
   });
 
   it('approving a stale quote version is refused', async () => {

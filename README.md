@@ -13,6 +13,8 @@ Build plan: [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md)
 packages/domain   Pure business rules shared by the API and (later) both apps. No I/O.
                   money (pesewas), tiers, job state machine, quote and settlement maths,
                   matching score, Bayesian ratings, Ghana phone normalisation.
+apps/client       Expo (React Native) client app: book, track, approve the quote, pay, rate.
+                  See apps/client/README.md. Maps setup: docs/MAPS_SETUP.md.
 apps/api          Fastify + PostgreSQL/PostGIS backend: phone OTP sign-in, catalogue, bookings,
                   sequential dispatch with 30 s offers, quotes, settlement into a double-entry
                   ledger, cash commission debt, blind two-way ratings, ops onboarding.
@@ -42,6 +44,8 @@ marks the call-out as paid. Both are refused in production.
 |---|---|---|---|
 | POST | `/auth/otp/request`, `/auth/otp/verify` | anyone | Phone sign-in |
 | GET | `/catalog` | anyone | Categories and tiers with fees and bands |
+| GET | `/geo/autocomplete`, `/geo/places/:id`, `/geo/reverse` | signed in | Place search and geocoding via `GeoProvider` |
+| GET | `/jobs` | client | The client's recent jobs |
 | POST | `/jobs` | client | Book a job, returns the 4-digit start code |
 | POST | `/jobs/:id/callout/pay` | client | Dev payment stub, starts matching |
 | GET | `/jobs/:id` | participants | Job; artisans see the address only after accepting |
